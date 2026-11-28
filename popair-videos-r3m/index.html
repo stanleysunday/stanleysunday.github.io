@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Vídeos POPair para revisar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff4f9,#1b0b33);--card:light-dark(#ffffff,#2a1450);--ink:light-dark(#1a0a2e,#fbefff);
+--soft:light-dark(#6b5a80,#c9b5e8);--pink:#ff539d;--violet:#510bdf;--lime:#b6ff00;--red:#e8203a;--line:light-dark(#f0d6e6,#3d2466)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:100px}
+header{background:var(--pink);color:#1a0a2e;padding:28px max(5vw,18px) 26px}
+.kick{font:700 13px/1 Archivo;background:var(--lime);display:inline-block;padding:6px 9px;border-radius:6px;transform:rotate(-3deg)}
+h1{font:400 clamp(32px,8vw,48px)/1.02 "Archivo Black",sans-serif;margin:14px 0 10px;text-wrap:balance;max-width:14ch}
+header p{margin:0;max-width:36ch;font-weight:600}
+main{max-width:720px;margin:0 auto;padding:8px max(4vw,14px)}
+.v{margin-top:28px;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px}
+.v h2{font:400 22px/1.1 "Archivo Black",sans-serif;margin:0 0 4px}
+.v .sub{margin:0 0 12px;color:var(--soft);font-size:14px}
+.frame{background:#000;border-radius:12px;overflow:hidden;display:flex;justify-content:center}
+video{display:block;width:100%;height:auto;max-height:78vh;object-fit:contain}
+.vert video{width:auto;max-width:100%}
+.pick{display:flex;gap:10px;margin:14px 0 10px}
+.pick button{flex:1;min-height:52px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);font:400 16px "Archivo Black",sans-serif;cursor:pointer}
+.pick button[aria-pressed=true].ok{background:var(--lime);border-color:var(--lime);color:#1a0a2e}
+.pick button[aria-pressed=true].no{background:var(--red);border-color:var(--red);color:#fff}
+.pick button:focus-visible,textarea:focus{outline:3px solid var(--violet);outline-offset:2px}
+textarea{width:100%;min-height:84px;font:16px/1.45 Archivo;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+.com{margin-top:30px}.com h2{font:400 22px/1.1 "Archivo Black",sans-serif;margin:0 0 8px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--violet);color:#fff;padding:12px max(4vw,14px);display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;z-index:5}
+.send{border:0;cursor:pointer;min-height:48px;padding:0 24px;border-radius:12px;background:var(--lime);color:#1a0a2e;font:400 16px "Archivo Black",sans-serif}
+.send:disabled{opacity:.6;cursor:wait}
+#st{font-weight:700}
+</style>
+</head>
+<body>
+<header>
+<span class="kick">POP★AIR</span>
+<h1>Vídeos para revisar</h1>
+<p>Mira cada vídeo, dime si te gusta o si lo cambiamos, y deja un comentario si quieres. Al final, dale a Guardar.</p>
+</header>
+<main id="list"></main>
+<main>
+<section class="com"><h2>Comentario general</h2>
+<textarea id="general" placeholder="Lo que quieras decir de todo…"></textarea></section>
+</main>
+<div class="bar"><span id="st">Nada guardado todavía</span><button class="send" id="send">Guardar</button></div>
+<script>
+const ENDPOINT='https://script.google.com/macros/s/AKfycby0oUWWMj8GPtHk5P2TfoJmXpN0Hmkou2lztvhZUy5iG_Xl6kstkaIqmqkcnp3FNB5vDg/exec';
+const V=[
+ {id:'cartel-2000s',t:'Cartel animado · POPair 2000s',s:'Para stories. Dura 2,5 s y se repite.',vert:true},
+ {id:'logo-navidad',t:'Logo animado · POPair Navidad',s:'Guirnalda y nieve. El fondo de cuadros es transparente: en pantalla va sin fondo.'},
+ {id:'logo-navidad-elfos',t:'Logo animado con elfos · POPair Navidad',s:'Versión cuadrada.'}
+];
+const st={};
+document.getElementById('list').innerHTML=V.map(v=>`<section class="v${v.vert?' vert':''}" id="s-${v.id}">
+<h2>${v.t}</h2><p class="sub">${v.s}</p>
+<div class="frame"><video src="${v.id}.mp4" poster="${v.id}.jpg" autoplay muted loop playsinline controls preload="metadata"></video></div>
+<div class="pick" role="group" aria-label="${v.t}">
+<button class="ok" aria-pressed="false" data-id="${v.id}" data-v="ok">Me gusta</button>
+<button class="no" aria-pressed="false" data-id="${v.id}" data-v="no">Cambiar</button></div>
+<textarea id="c-${v.id}" placeholder="Comentario sobre este vídeo (opcional)"></textarea></section>`).join('');
+document.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>{const id=b.dataset.id;st[id]=b.dataset.v;
+ document.querySelectorAll(`.pick button[data-id="${id}"]`).forEach(x=>x.setAttribute('aria-pressed',x===b))});
+const s=t=>document.getElementById('st').textContent=t;
+document.getElementById('send').onclick=async()=>{
+ const btn=document.getElementById('send');btn.disabled=true;s('Guardando…');
+ const lines=V.map(v=>{const c=document.getElementById('c-'+v.id).value.trim();const e=st[v.id]==='ok'?'ME GUSTA':st[v.id]==='no'?'CAMBIAR':'sin marcar';return `${v.t}: ${e}${c?' · '+c:''}`});
+ const g=document.getElementById('general').value.trim();
+ const data={pagina:'videos',nombre:'VÍDEOS',marcadas:V.filter(v=>st[v.id]==='ok').map(v=>v.t),
+  desmarcadas:V.filter(v=>st[v.id]==='no').map(v=>v.t),comentario:lines.join('\n')+(g?'\n\nGeneral: '+g:''),
+  videos:Object.fromEntries(V.map(v=>[v.id,{estado:st[v.id]||'',comentario:document.getElementById('c-'+v.id).value.trim()}])),general:g};
+ try{const r=await fetch(ENDPOINT,{method:'POST',body:JSON.stringify(data)});const j=await r.json();
+  s(j.ok?'Guardado. ¡Gracias!':'No se ha podido guardar. Prueba otra vez.')}catch(e){s('No se ha podido guardar. Prueba otra vez.')}
+ btn.disabled=false};
+</script>
+</body>
+</html>
