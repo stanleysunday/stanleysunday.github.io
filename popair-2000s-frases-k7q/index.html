@@ -82,9 +82,9 @@ textarea:focus{outline:3px solid var(--violet);outline-offset:1px}
 {
 const B=[
  {id:'play',name:'PLAY',sub:'Inicio · ALBERTOTO',f:[
-  'WELCOME BACK.','BACK TO THE 2000s.','THE GOLDEN AGE OF POP.','YOU WERE MISSED.','HOME OF THE BEARS. (… Y DE LAS DIVAS.)|n',
-  'WHEN MTV RULED THE WORLD.','POP WAS EVERYWHERE.','ESTE ERA TU POLITONO.|n','BEAR HUGS FIX EVERYTHING.',
-  'NO STRANGERS. ONLY FUTURE FRIENDS.','ONE NIGHT. ONE THOUSAND MEMORIES.','DRESS CODE: TIRO BAJO, BRILLOS Y CAMISETA DE DIVA.|n|Falta el dress code real de la noche']},
+  'WELCOME BACK.','BACK TO THE 2000s.','THE GOLDEN AGE OF POP.','YOU WERE MISSED.','HOME OF THE BEARS.',
+  'WHEN MTV RULED THE WORLD.','POP WAS EVERYWHERE.','BEAR HUGS FIX EVERYTHING.',
+  'NO STRANGERS. ONLY FUTURE FRIENDS.','ONE NIGHT. ONE THOUSAND MEMORIES.']},
  {id:'sing',name:'SING',sub:'Medio · LA WALDORF',f:[
   'WE KNEW EVERY CHORUS.','PLAY. SING. REPEAT.','NO ERA UNA CANCIÓN. ERA UN MANTRA.||Mónica Naranjo',
   'SIEMPRE FUIMOS LOS RAROS… Y MENOS MAL.||Fangoria','CUANDO EL ORGULLO SE CANTABA CON TACONES.||Gloria Trevi',
@@ -93,14 +93,14 @@ const B=[
  {id:'repeat',name:'REPEAT',sub:'Final · ALBERTOTO',f:[
   'EVERYBODY WANTED TO BE FAMOUS.','THIS IS WHAT COMMUNITY LOOKS LIKE.','MAKE MEMORIES. NOT EXCUSES.','200% DE ZORREO GARANTIZADO.',
   'BEAR BATTERY: 100% → 200%.','EL CARDIO EMPIEZA EN LA PISTA.','DEMASIADO TARDE PARA PORTARSE BIEN.','PROHIBIDO ENAMORARSE… (O NO).',
-  'SIN ARCADA NO HAY MAMADA.','TU PRIMER CRUSH FUE UN VIDEOCLIP.|n','THE WEEKEND STARTS HERE.']}
+  'SIN ARCADA NO HAY MAMADA.','THE WEEKEND STARTS HERE.']}
 ];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const tick='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6" fill="none" stroke="#1a0a2e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const all=[];
 document.getElementById('blocks').innerHTML=B.map(b=>`<section class="block"><div class="bh"><h2>${esc(b.name)}</h2><span>${esc(b.sub)}</span>
  <button class="all" type="button" data-b="${b.id}">Marcar todas</button></div><ul>`+b.f.map((raw,i)=>{
-  const [t,nw,note]=raw.split('|'); const id=b.id+'-'+i; all.push({id,t,b:b.name});
+  const [t,nw,note]=raw.split('|'); const id=b.id+'-'+t.normalize('NFD').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase(); all.push({id,t,b:b.name});
   return `<li><input type="checkbox" id="${id}" checked><label for="${id}"><span class="box">${tick}</span><span><span class="txt">${esc(t)}</span>${nw==='n'?'<span class="tag">Nueva</span>':''}${note?`<span class="note">${esc(note)}</span>`:''}</span></label></li>`;
  }).join('')+'</ul></section>').join('');
 const ENDPOINT='https://script.google.com/macros/s/AKfycby0oUWWMj8GPtHk5P2TfoJmXpN0Hmkou2lztvhZUy5iG_Xl6kstkaIqmqkcnp3FNB5vDg/exec';   // web app de Apps Script de la hoja «POPair 2000s · frases elegidas»
