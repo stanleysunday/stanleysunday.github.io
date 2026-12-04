@@ -64,8 +64,8 @@ const ctl=new OrbitControls(cam,render.domElement); ctl.enableDamping=true; ctl.
 ctl.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_PAN};
 function centrar(){   // encuadre según la forma de la pantalla
   const hf=Math.atan(Math.tan(THREE.MathUtils.degToRad(cam.fov/2))*cam.aspect); const vert=cam.aspect<1;
-  const d=vert?Math.max(16,7.5/Math.tan(hf)):Math.max(19,5.5/Math.tan(hf));
-  const tg=vert?new THREE.Vector3(.3,-.9,-9):new THREE.Vector3(2,-1,-7);
+  const d=vert?Math.max(13,6.2/Math.tan(hf)):Math.max(19,5.5/Math.tan(hf));
+  const tg=vert?new THREE.Vector3(2.4,-2.2,-6):new THREE.Vector3(2,-1,-7);
   const dir=vert?new THREE.Vector3(-.45,.16,1).normalize():new THREE.Vector3(-.75,.14,1).normalize();
   ctl.target.copy(tg); cam.position.copy(tg).addScaledVector(dir,d);
 }
