@@ -45,7 +45,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 // ---- datos del material (lienzo con márgenes; espera reconstruida con ChatGPT) ----
 const D=await (await fetch('datos.json')).json();
 const REPOSO=D.reposo, ACCION=D.accion, FPS=15, NCAP=12, SEP=4.5, RET=0.24, NAT=D.atlas;
-const T_OLA=4, T_CADA=4, ONDA_RETRASO=.2, ONDA_DUR=1.6, ONDA_ALTO=8, ZZ_ANCHO=8, PROG=1.35;   // desde los 4 s, cada 4 s: ola, onda horizontal, ola… hasta que se echa la leche
+const T_OLA=4, T_CADA=4, ONDA_RETRASO=.2, ONDA_DUR=1.6, ONDA_ALTO=8, ZZ_ANCHO=8, PROG=1.6;   // desde los 4 s, cada 4 s: ola, onda horizontal, ola… hasta que se echa la leche
 const PX=0.00828, ANCHO=D.ancho*PX, ALTO=D.alto*PX, PY=2.98-ALTO/2;   // 1 px del original = 0,00828 unidades
 const VASO=D.vaso;                     // [u, v] de la boca del vaso vacío en el lienzo
 const LECHE=D.leche;                   // [u0,u1,vFondo,vBoca] del interior del vaso
