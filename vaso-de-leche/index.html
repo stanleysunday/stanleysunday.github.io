@@ -130,9 +130,9 @@ function brik(){
   g.add(cuerpo,banda,pico); return {g,leche:null,H:A+.12};
 }
 const ENVASES=[
-  {nombre:'Leche de vaca Condis', frase:'De marca blanca, pero Krystle nunca ha sido clasista.', fin:'Le ha encantado y se va con fuerzas renovadas a ver a Alexis.', ...botellaVidrio(1,1,null), lc:[.95,.94,.9], x:.39},
-  {nombre:'Leche President', frase:'La favorita de los Carrington.', fin:'Le ha encantado y se va a hacer equitación.', ...botellaVidrio(.86,1.08,0x2e55a8), lc:[.96,.95,.92], x:.48},
-  {nombre:'Leche de avena', frase:'En los 80 aún no existía…', fin:'Pero ahora que se la has dado a probar, le ha encantado y se va a comprar 5 fábricas para producirla.', ...brik(), lc:[.9,.84,.72], x:.57},
+  {nombre:'Leche de vaca Condis', fin:'De marca blanca, pero Krystle nunca ha sido clasista. Le ha encantado y se va con fuerzas renovadas a ver a Alexis.', ...botellaVidrio(1,1,null), lc:[.95,.94,.9], x:.39},
+  {nombre:'Leche President', fin:'La favorita de los Carrington. Le ha encantado y se va a hacer equitación.', ...botellaVidrio(.86,1.08,0x2e55a8), lc:[.96,.95,.92], x:.48},
+  {nombre:'Leche de avena', fin:'En los 80 aún no existía, pero ahora que se la has dado a probar le ha encantado y se va a comprar 5 fábricas para producirla.', ...brik(), lc:[.9,.84,.72], x:.57},
 ];
 ENVASES.forEach(b=>{b.g.scale.setScalar(ESC); b.g.userData.env=b; escena.add(b.g);});
 let elegido=ENVASES[0], botella=elegido.g, H=elegido.H, leche=elegido.leche;
@@ -141,7 +141,7 @@ const boca=()=>botella.localToWorld(new THREE.Vector3(0,H,0));
 function botellaInicio(){const v=vasoMundo(); ENVASES.forEach(b=>{b.inicio=new THREE.Vector3(v.x+ANCHO*b.x,lienzoMundo(0,826,0).y,ZBOT); b.g.position.copy(b.inicio); b.g.rotation.set(0,0,0); b.g.visible=true; if(b.leche) b.leche.scale.set(1,1,1);});}
 // ---- cartel: al pasar el ratón o al cogerla, dice qué leche es ----
 let cartelHasta=0, cartelDe=null;
-function mostrarCartel(b){cartelDe=b; $('cartel').innerHTML='<b>'+b.nombre+'</b><br><span style="font-weight:400">'+b.frase+'</span>'; $('cartel').classList.add('ver'); cartelHasta=t+3;}
+function mostrarCartel(b){cartelDe=b; $('cartel').textContent=b.nombre; $('cartel').classList.add('ver'); cartelHasta=t+1.6;}
 function pasoCartel(){
   if(!cartelDe) return;
   if(t>cartelHasta){$('cartel').classList.remove('ver'); if(t>cartelHasta+.3) cartelDe=null; return;}
