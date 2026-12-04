@@ -29,8 +29,11 @@ button{font:inherit;color:#e9e4f5;background:rgba(255,255,255,.08);border:1px so
 button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #cartel{position:fixed;width:max-content;max-width:250px;left:0;top:0;transform:translate(-50%,-100%);padding:6px 11px;border-radius:8px;background:#fffdf4;color:#1b1430;font-size:14px;font-weight:600;text-align:center;line-height:1.3;pointer-events:none;opacity:0;transition:opacity .25s}
 #cartel.ver{opacity:1}
+#final{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);width:min(86vw,900px);text-align:center;font-size:clamp(26px,5.2vw,60px);line-height:1.15;font-weight:700;color:#fffdf4;text-shadow:0 2px 18px rgba(0,0,0,.6);pointer-events:none;opacity:0;transition:opacity 1.2s}
+#final.ver{opacity:1}
 </style>
 <div id="cartel"></div>
+<div id="final"></div>
 <div id="carga">Cargando… 0 %</div>
 <div id="pie">
   <span id="ayuda">Elige una leche y arrástrala hasta su vaso. ¡Pero recuerda que Krystle es una Carrington!</span>
@@ -203,18 +206,19 @@ function pasoAnim(){
   } else if(chorro){escena.remove(chorro);chorro.geometry.dispose();chorro=null;}
   if(sub>CAE && vertidoDesde===null) vertidoDesde=t;
   if(s>2.9){const b=e((s-2.9)/.6); botella.rotation.z=TH*(1-b); botella.position.lerpVectors(anim.base,elegido.inicio,b);}
-  if(s>3.5){anim=null; vertiendo=false; inicio=t; ENVASES.forEach(b=>b.g.visible=false); $('ayuda').textContent=elegido.fin;}
+  if(s>3.5){anim=null; vertiendo=false; inicio=t; ENVASES.forEach(b=>b.g.visible=false); $('ayuda').textContent=''; $('final').textContent=elegido.fin;}
 }
 // ---- estado de la escena ----
 let t=0, inicio=null, ultimo=performance.now(), vertidoDesde=null, tBase=0, tVertido=null;
 const ida=(n,a,b)=>{const L=b-a,p=2*L-2;n=((n%p)+p)%p;return a+(n<L?n:p-n);};
-$('otra').onclick=()=>{inicio=null;vertidoDesde=null;tVertido=null;tBase=t;anim=null;if(chorro){escena.remove(chorro);chorro=null;}botellaInicio();$('ayuda').textContent='Elige una leche y arrástrala hasta su vaso. ¡Pero recuerda que Krystle es una Carrington!';};
+$('otra').onclick=()=>{$('final').classList.remove('ver');inicio=null;vertidoDesde=null;tVertido=null;tBase=t;anim=null;if(chorro){escena.remove(chorro);chorro=null;}botellaInicio();$('ayuda').textContent='Elige una leche y arrástrala hasta su vaso. ¡Pero recuerda que Krystle es una Carrington!';};
 $('centrar').onclick=centrar;
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();render.setSize(innerWidth,innerHeight);centrar();});
 botellaInicio();
 window.__prueba={get t(){return t},get capas(){return capas},boca,vasoMundo,get botella(){return botella},cam,verter,elegir,ENVASES,mostrarCartel};
 function bucle(ahora){
   const dt=Math.min(.1,(ahora-ultimo)/1000); ultimo=ahora; t+=dt; pasoAnim(); pasoCartel();
+  if(inicio!==null && t>inicio+ACCION/FPS-.6) $('final').classList.add('ver');   // la frase sale grande cuando la primera se ha ido y queda sitio
   capas.forEach((m,k)=>{
     const u=m.material.uniforms;
     // a los 4 s una ola y a los 8 s una onda horizontal (la primera siempre quieta); si ya se ha echado la leche, no empiezan
