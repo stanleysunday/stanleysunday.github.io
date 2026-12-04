@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>un vaso de leche</title>
+<meta property="og:title" content="un vaso de leche">
+<link rel="icon" href="/favicon.ico">
+<style>
+/* VOICE: pieza de vídeo experimental que se juega con el dedo
+   IDEA: echarle leche a Krystle; su gesto de beber recorre las capas una tras otra
+   PICTURE: la pila de capas en 3D a pantalla completa y una botella de leche en 3D que se arrastra
+   COLOUR and TYPE: noche violeta del ejemplo BRILLI, leche blanca; system-ui
+   LAYOUT: escena completa; una línea de ayuda y dos botones abajo */
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#0b0917;color:#e9e4f5;font:15px/1.4 system-ui,-apple-system,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100%;height:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#carga{position:fixed;inset:0;display:grid;place-items:center;font-size:14px;color:#b9b0d4;pointer-events:none}
+#pie{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:linear-gradient(transparent,rgba(8,6,18,.85) 40%);pointer-events:none}
+#pie>*{pointer-events:auto}
+#ayuda{flex:1 1 200px;font-size:13px;color:#b9b0d4}
+button{font:inherit;color:#e9e4f5;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:9px 14px;min-height:40px}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#cartel{position:fixed;left:0;top:0;transform:translate(-50%,-100%);padding:6px 11px;border-radius:8px;background:#fffdf4;color:#1b1430;font-size:14px;font-weight:600;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .25s}
+#cartel.ver{opacity:1}
+</style>
+<div id="cartel"></div>
+<div id="carga">Cargando… 0 %</div>
+<div id="pie">
+  <span id="ayuda">Elige una leche y arrástrala hasta su vaso. Con un dedo en el fondo giras la escena; pellizca para acercar.</span>
+  <button id="otra">Otra vez</button>
+  <button id="centrar">Centrar</button>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+{
+// ---- datos del material (lienzo con márgenes; espera reconstruida con ChatGPT) ----
+const D=await (await fetch('datos.json')).json();
+const REPOSO=D.reposo, ACCION=D.accion, FPS=15, NCAP=12, SEP=4.5, RET=0.24, NAT=D.atlas;
+const T_OLA=4, T_ZIGZAG=8, ONDA_RETRASO=.2, ONDA_DUR=1.6, ONDA_ALTO=2.2, ZZ_ANCHO=2.2;   // a los 4 s una ola (suben y bajan), a los 8 s una onda horizontal (van a un lado y vuelven, en cadena); luego nada
+const PX=0.00828, ANCHO=D.ancho*PX, ALTO=D.alto*PX, PY=2.98-ALTO/2;   // 1 px del original = 0,00828 unidades
+const VASO=D.vaso;                     // [u, v] de la boca del vaso vacío en el lienzo
+const LECHE=D.leche;                   // [u0,u1,vFondo,vBoca] del interior del vaso
+const $=id=>document.getElementById(id);
+const render=new THREE.WebGLRenderer({antialias:true});
+render.setPixelRatio(Math.min(devicePixelRatio,2)); render.setSize(innerWidth,innerHeight); render.outputColorSpace=THREE.SRGBColorSpace;
+document.body.prepend(render.domElement);
+const escena=new THREE.Scene();
+const cf=document.createElement('canvas'); cf.width=2; cf.height=256; const g=cf.getContext('2d');
+const gr=g.createLinearGradient(0,0,0,256); gr.addColorStop(0,'#0b0917'); gr.addColorStop(1,'#1f112f'); g.fillStyle=gr; g.fillRect(0,0,2,256);
+const tf=new THREE.CanvasTexture(cf); tf.colorSpace=THREE.SRGBColorSpace; escena.background=tf;
+escena.fog=new THREE.Fog(0x150d24,30,140);
+escena.add(new THREE.AmbientLight(0xffffff,1.1)); const luz=new THREE.DirectionalLight(0xffffff,1.6); luz.position.set(4,8,10); escena.add(luz);
+const cam=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,0.1,500);
+const ctl=new OrbitControls(cam,render.domElement); ctl.enableDamping=true; ctl.dampingFactor=.08;
+ctl.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_PAN};
+function centrar(){   // encuadre según la forma de la pantalla
+  const hf=Math.atan(Math.tan(THREE.MathUtils.degToRad(cam.fov/2))*cam.aspect); const vert=cam.aspect<1;
+  const d=vert?Math.max(16,7.5/Math.tan(hf)):Math.max(19,5.5/Math.tan(hf));
+  const tg=vert?new THREE.Vector3(.3,-.9,-9):new THREE.Vector3(2,-1,-7);
+  const dir=vert?new THREE.Vector3(-.45,.16,1).normalize():new THREE.Vector3(-.75,.14,1).normalize();
+  ctl.target.copy(tg); cam.position.copy(tg).addScaledVector(dir,d);
+}
+centrar();
+const rejilla=new THREE.GridHelper(360,120,0x9c97a8,0x9c97a8); rejilla.position.y=PY-ALTO/2+.05; rejilla.renderOrder=-10; escena.add(rejilla);
+// ---- capas de Krystle (atlas de 8x8 fotogramas) ----
+let cargadas=0; const cargador=new THREE.TextureLoader(); const tex=[];
+for(let k=0;k<3;k++){const t=cargador.load(`atlas${Math.min(k,NAT-1)}.webp`,()=>{cargadas++;$('carga').textContent=cargadas<3?`Cargando… ${Math.round(cargadas/3*100)} %`:'';});t.colorSpace=THREE.SRGBColorSpace;tex.push(t);}
+const vert=`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+const frag=`uniform sampler2D t0,t1,t2,tdedos;uniform float f,sombra,ver,lleno;uniform vec4 L;uniform vec3 cl;varying vec2 vUv;
+void main(){if(ver<.5)discard;float i=floor(f);float k=floor(i/64.);float j=i-k*64.;float c=mod(j,8.);float r=floor(j/8.);
+vec2 uv=vec2((c+vUv.x)/8.,1.-(r+1.-vUv.y)/8.);
+vec4 col=k<.5?texture2D(t0,uv):(k<1.5?texture2D(t1,uv):texture2D(t2,uv));
+float vi=1.-vUv.y;
+// leche dentro del vaso vacío (coordenadas del lienzo 1200x960): superficie en elipse, fondo redondeado, dedos por delante
+if(f<${REPOSO}.-.5&&lleno>.01){
+  float X=vUv.x*1200., Y=vi*960.; float dx=(X-450.5)/42.;
+  if(abs(dx)<1.){
+    float e=sqrt(1.-dx*dx); float yb=786., ys=yb-lleno*(yb-690.);
+    if(Y>ys-5.5*e && Y<yb+7.*e){
+      vec2 dd=vec2((X-380.)/140.,1.-(Y-640.)/200.);
+      float dedo=(dd.x>0.&&dd.x<1.&&dd.y>0.&&dd.y<1.)?texture2D(tdedos,dd).r:0.;
+      vec3 lc=cl*(.84+.16*e);                         // redondez: más oscura hacia las paredes
+      if(Y<ys+5.5*e) lc=min(cl*1.05,vec3(1.))*(.93+.07*e);              // superficie en elipse, más clara
+      if(abs(Y-(ys+5.5*e))<1.2) lc*=.9;                               // borde delantero de la superficie
+      col=vec4(mix(col.rgb,lc,.93*(1.-dedo)),1.);
+    }
+  }
+}
+if(col.a<.04)discard;
+gl_FragColor=vec4(pow(col.rgb,vec3(.84))*1.035*sombra,col.a);
+#include <colorspace_fragment>
+}`;
+const tdedos=cargador.load('dedos.png'); tdedos.minFilter=THREE.LinearFilter; tdedos.generateMipmaps=false;   // silueta de los dedos que van por delante del vaso
+const colorLeche=new THREE.Vector3(.95,.94,.9);
+const geo=new THREE.PlaneGeometry(ANCHO,ALTO); const capas=[];
+for(let k=0;k<NCAP;k++){
+  const m=new THREE.Mesh(geo,new THREE.ShaderMaterial({uniforms:{t0:{value:tex[0]},t1:{value:tex[1]},t2:{value:tex[2]},tdedos:{value:tdedos},f:{value:0},sombra:{value:1-.012*k},ver:{value:1},lleno:{value:0},cl:{value:colorLeche},L:{value:new THREE.Vector4(...LECHE)}},vertexShader:vert,fragmentShader:frag,transparent:true,depthWrite:true}));
+  m.position.set(0,PY,-k*SEP); escena.add(m); capas.push(m);
+}
+const vasoMundo=()=>new THREE.Vector3((VASO[0]-.5)*ANCHO,PY+(.5-VASO[1])*ALTO,0);
+const lienzoMundo=(X,Y,z)=>new THREE.Vector3((X/D.ancho-.5)*ANCHO,PY+(.5-Y/D.alto)*ALTO,z);   // px del lienzo → mundo
+const superficie=ll=>786-ll*(786-690);   // altura (px del lienzo) de la leche según lo lleno que esté
+// ---- tres envases en 3D (sin tapa, sin logos): se elige uno y se arrastra ----
+const ESC=.78, ZBOT=.35;   // a la altura de la mesa (base del vaso), justo delante de la primera Krystle
+const vidrioMat=()=>new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.08,transparent:true,opacity:.28,clearcoat:1,side:THREE.DoubleSide,depthWrite:false});
+const v2=a=>a.map(([r,y])=>new THREE.Vector2(r,y));
+function botellaVidrio(sx,sy,banda){
+  const g=new THREE.Group();
+  const perfil=[[0,0],[.5,0],[.56,.06],[.58,.2],[.58,1.45],[.52,1.75],[.34,2.05],[.25,2.3],[.25,2.55],[.29,2.59],[.27,2.63]].map(([r,y])=>[r*sx,y*sy]);
+  const pl=[[0,.04],[.53,.04],[.54,.2],[.54,1.45],[.48,1.72],[.3,2.0],[0,2.0]].map(([r,y])=>[r*sx,y*sy]);
+  const leche=new THREE.Mesh(new THREE.LatheGeometry(v2(pl),48),new THREE.MeshStandardMaterial({color:0xfbfaf2,roughness:.55}));
+  g.add(leche,new THREE.Mesh(new THREE.LatheGeometry(v2(perfil),48),vidrioMat()));
+  if(banda){const c=new THREE.Mesh(new THREE.CylinderGeometry(.585*sx,.585*sx,.6*sy,48,1,true),new THREE.MeshStandardMaterial({color:banda,roughness:.6})); c.position.y=.85*sy; g.add(c);}
+  return {g,leche,H:2.63*sy};
+}
+function brik(){
+  const g=new THREE.Group(), W=.82,P=.58,A=2.2;
+  const cuerpo=new THREE.Mesh(new THREE.BoxGeometry(W,A,P),new THREE.MeshStandardMaterial({color:0xece3cc,roughness:.7})); cuerpo.position.y=A/2;
+  const banda=new THREE.Mesh(new THREE.BoxGeometry(W+.01,.7,P+.01),new THREE.MeshStandardMaterial({color:0xa07c4e,roughness:.7})); banda.position.y=.75;
+  const pico=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.12,20),new THREE.MeshStandardMaterial({color:0xf4efe2,roughness:.5})); pico.position.y=A+.06;
+  g.add(cuerpo,banda,pico); return {g,leche:null,H:A+.12};
+}
+const ENVASES=[
+  {nombre:'Leche de vaca Condis', ...botellaVidrio(1,1,null), lc:[.95,.94,.9], x:.39},
+  {nombre:'Leche President', ...botellaVidrio(.86,1.08,0x2e55a8), lc:[.96,.95,.92], x:.48},
+  {nombre:'Leche de avena', ...brik(), lc:[.9,.84,.72], x:.57},
+];
+ENVASES.forEach(b=>{b.g.scale.setScalar(ESC); b.g.userData.env=b; escena.add(b.g);});
+let elegido=ENVASES[0], botella=elegido.g, H=elegido.H, leche=elegido.leche;
+function elegir(b){elegido=b; botella=b.g; H=b.H; leche=b.leche;}
+const boca=()=>botella.localToWorld(new THREE.Vector3(0,H,0));
+function botellaInicio(){const v=vasoMundo(); ENVASES.forEach(b=>{b.inicio=new THREE.Vector3(v.x+ANCHO*b.x,lienzoMundo(0,826,0).y,ZBOT); b.g.position.copy(b.inicio); b.g.rotation.set(0,0,0); b.g.visible=true; if(b.leche) b.leche.scale.set(1,1,1);});}
+// ---- cartel: al pasar el ratón o al cogerla, dice qué leche es ----
+let cartelHasta=0, cartelDe=null;
+function mostrarCartel(b){cartelDe=b; $('cartel').textContent=b.nombre; $('cartel').classList.add('ver'); cartelHasta=t+1.6;}
+function pasoCartel(){
+  if(!cartelDe) return;
+  if(t>cartelHasta){$('cartel').classList.remove('ver'); if(t>cartelHasta+.3) cartelDe=null; return;}
+  const q=cartelDe.g.localToWorld(new THREE.Vector3(0,cartelDe.H+.35,0)).project(cam);
+  const w=$('cartel').offsetWidth/2+8; $('cartel').style.left=Math.min(innerWidth-w,Math.max(w,(q.x+1)/2*innerWidth))+'px'; $('cartel').style.top=((1-q.y)/2*innerHeight)+'px';
+}
+const envaseEn=()=>{const h=ray.intersectObjects(ENVASES.filter(b=>b.g.visible).map(b=>b.g),true)[0]; if(!h) return null; let o=h.object; while(o&&!o.userData.env) o=o.parent; return o?o.userData.env:null;};
+// ---- chorro: tubo de leche desde la boca de la botella hasta el vaso ----
+const chorroMat=new THREE.MeshStandardMaterial({color:0xfbfaf2,roughness:.4}); let chorro=null;
+function hacerChorro(desde,hasta){
+  if(chorro){escena.remove(chorro);chorro.geometry.dispose();}
+  const medio=new THREE.Vector3(desde.x-.05,(desde.y+hasta.y)/2,(desde.z+hasta.z)/2);
+  const curva=new THREE.QuadraticBezierCurve3(desde,medio,hasta);
+  chorro=new THREE.Mesh(new THREE.TubeGeometry(curva,40,.055,10,false),chorroMat); chorro.geometry.setDrawRange(0,0); escena.add(chorro);
+}
+// ---- arrastrar la botella (con el dedo o el ratón) ----
+const ray=new THREE.Raycaster(), p2=new THREE.Vector2(), planoArr=new THREE.Plane(), hit=new THREE.Vector3(), off=new THREE.Vector3();
+let arrastrando=false, vertiendo=false;
+function rayo(e){p2.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(p2,cam);}
+render.domElement.addEventListener('pointerdown',e=>{
+  if(vertiendo||inicio!==null) return; rayo(e);
+  const b=envaseEn();
+  if(b){elegir(b); mostrarCartel(b);
+    arrastrando=true; ctl.enabled=false; render.domElement.setPointerCapture(e.pointerId);
+    planoArr.setFromNormalAndCoplanarPoint(new THREE.Vector3(0,0,1),botella.position);
+    ray.ray.intersectPlane(planoArr,hit); off.copy(botella.position).sub(hit);
+  }
+},true);
+let sobre=null;
+render.domElement.addEventListener('pointermove',e=>{if(!arrastrando){if(vertiendo||inicio!==null||e.pointerType==='touch')return; rayo(e); const b=envaseEn(); if(b&&b!==sobre) mostrarCartel(b); sobre=b; render.domElement.style.cursor=b?'grab':''; return;} rayo(e); if(ray.ray.intersectPlane(planoArr,hit)){botella.position.copy(hit).add(off); comprobar();}});
+render.domElement.addEventListener('pointerup',()=>{if(arrastrando){arrastrando=false;ctl.enabled=true;}});
+function comprobar(){   // si la boca de la botella está encima de su vaso: verter
+  const v=vasoMundo(), b=boca();
+  if(Math.abs(b.x-v.x)<1.6 && b.y>v.y+.3 && b.y<v.y+5) verter();
+}
+// la botella se coloca y se inclina hasta que su boca queda justo encima del vaso
+let anim=null; const TH=THREE.MathUtils.degToRad(118);
+function verter(){
+  vertiendo=true; arrastrando=false; ctl.enabled=true;
+  const v=vasoMundo(); const objetivoBoca=new THREE.Vector3(v.x+.28,v.y+.75,.35);
+  const base=objetivoBoca.clone().add(new THREE.Vector3(H*ESC*Math.sin(TH),-H*ESC*Math.cos(TH),0));
+  anim={t0:t,desde:botella.position.clone(),base,v}; tVertido=t;
+  colorLeche.set(...elegido.lc); chorroMat.color.setRGB(...elegido.lc.map(c=>Math.min(1,c*1.04)));
+}
+function pasoAnim(){
+  if(!anim) return; const s=t-anim.t0; const e=x=>x<0?0:x>1?1:x*x*(3-2*x);
+  const a=e(s/.7);                                        // 0,7 s: ir e inclinarse
+  botella.position.lerpVectors(anim.desde,anim.base,a); botella.rotation.z=TH*a;
+  const sub=s-.7, CAE=.3;                                   // el chorro tarda 0,3 s en llegar al fondo
+  if(sub>0 && sub<2.2){
+    const ll=Math.min(1,Math.max(0,(sub-CAE)/1.3));            // la leche sube cuando el chorro toca el fondo
+    const fin=lienzoMundo(450.5,superficie(ll),.2);
+    hacerChorro(boca(),fin);
+    const n=chorro.geometry.index.count;
+    if(sub<CAE) chorro.geometry.setDrawRange(0,Math.floor(n*sub/CAE));
+    else if(sub<1.9) chorro.geometry.setDrawRange(0,n);
+    else chorro.geometry.setDrawRange(Math.floor(n*(sub-1.9)/.3),n);
+    if(sub<1.9&&leche) leche.scale.y=Math.max(.6,1-sub*.2);
+  } else if(chorro){escena.remove(chorro);chorro.geometry.dispose();chorro=null;}
+  if(sub>CAE && vertidoDesde===null) vertidoDesde=t;
+  if(s>2.9){const b=e((s-2.9)/.6); botella.rotation.z=TH*(1-b); botella.position.lerpVectors(anim.base,elegido.inicio,b);}
+  if(s>3.5){anim=null; vertiendo=false; inicio=t; ENVASES.forEach(b=>b.g.visible=false); $('ayuda').textContent='Bebe… y se va.';}
+}
+// ---- estado de la escena ----
+let t=0, inicio=null, ultimo=performance.now(), vertidoDesde=null, tBase=0, tVertido=null;
+const ida=(n,a,b)=>{const L=b-a,p=2*L-2;n=((n%p)+p)%p;return a+(n<L?n:p-n);};
+$('otra').onclick=()=>{inicio=null;vertidoDesde=null;tVertido=null;tBase=t;anim=null;if(chorro){escena.remove(chorro);chorro=null;}botellaInicio();$('ayuda').textContent='Elige una leche y arrástrala hasta su vaso. Con un dedo en el fondo giras la escena; pellizca para acercar.';};
+$('centrar').onclick=centrar;
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();render.setSize(innerWidth,innerHeight);centrar();});
+botellaInicio();
+window.__prueba={boca,vasoMundo,get botella(){return botella},cam,verter,elegir,ENVASES,mostrarCartel};
+function bucle(ahora){
+  const dt=Math.min(.1,(ahora-ultimo)/1000); ultimo=ahora; t+=dt; pasoAnim(); pasoCartel();
+  capas.forEach((m,k)=>{
+    const u=m.material.uniforms;
+    // a los 4 s una ola y a los 8 s una onda horizontal (la primera siempre quieta); si ya se ha echado la leche, no empiezan
+    if(k>0){const tt=t-tBase; const prev=tVertido===null?Infinity:tVertido-tBase;
+      const so=(tt-T_OLA-k*ONDA_RETRASO)/ONDA_DUR, sz=(tt-T_ZIGZAG-k*ONDA_RETRASO)/ONDA_DUR;
+      m.position.y=PY+(so>0&&so<1&&T_OLA<prev?ONDA_ALTO*Math.sin(Math.PI*so):0);
+      m.position.x=(sz>0&&sz<1&&T_ZIGZAG<prev?ZZ_ANCHO*Math.sin(Math.PI*sz):0);}
+    u.lleno.value=k===0?(vertidoDesde===null?0:Math.min(1,Math.max(0,(t-vertidoDesde)/1.3))):(inicio===null?0:Math.min(1,Math.max(0,(t-(inicio+k*RET-.7))/.5)));
+    if(inicio===null||t<inicio+k*RET){u.f.value=ida(Math.floor((t-k*RET)*FPS),0,REPOSO);u.ver.value=1;}
+    else{const n=Math.floor((t-inicio-k*RET)*FPS); if(n<ACCION){u.f.value=REPOSO+n;u.ver.value=1;}else u.ver.value=0;}   // al terminar, se ha ido
+  });
+  ctl.update(); render.render(escena,cam); requestAnimationFrame(bucle);
+}
+requestAnimationFrame(bucle);
+}
+</script>
+</body>
+</html>
