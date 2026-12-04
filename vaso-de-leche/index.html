@@ -132,7 +132,7 @@ function brik(){
 const ENVASES=[
   {nombre:'Leche de vaca Condis', frase:'De marca blanca, pero Krystle nunca ha sido clasista.', fin:'Le ha encantado y se va con fuerzas renovadas a ver a Alexis.', ...botellaVidrio(1,1,null), lc:[.95,.94,.9], x:.39},
   {nombre:'Leche President', frase:'La favorita de los Carrington.', fin:'Le ha encantado y se va a hacer equitación.', ...botellaVidrio(.86,1.08,0x2e55a8), lc:[.96,.95,.92], x:.48},
-  {nombre:'Leche de avena', frase:'En los 80 aún no existía, pero Krystle siempre ha ido por delante.', fin:'Le ha encantado y se va a contárselo a Fallon.', ...brik(), lc:[.9,.84,.72], x:.57},
+  {nombre:'Leche de avena', frase:'En los 80 aún no existía…', fin:'Pero ahora que se la has dado a probar, le ha encantado y se va a comprar 5 fábricas para producirla.', ...brik(), lc:[.9,.84,.72], x:.57},
 ];
 ENVASES.forEach(b=>{b.g.scale.setScalar(ESC); b.g.userData.env=b; escena.add(b.g);});
 let elegido=ENVASES[0], botella=elegido.g, H=elegido.H, leche=elegido.leche;
