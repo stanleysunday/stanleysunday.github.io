@@ -45,7 +45,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 // ---- datos del material (lienzo con márgenes; espera reconstruida con ChatGPT) ----
 const D=await (await fetch('datos.json')).json();
 const REPOSO=D.reposo, ACCION=D.accion, FPS=15, NCAP=12, SEP=4.5, RET=0.24, NAT=D.atlas;
-const T_OLA=4, T_CADA=4, ONDA_RETRASO=.2, ONDA_DUR=1.6, ONDA_ALTO=7, ZZ_ANCHO=7;   // desde los 4 s, cada 4 s: ola, onda horizontal, ola… hasta que se echa la leche
+const T_OLA=4, T_CADA=4, ONDA_RETRASO=.2, ONDA_DUR=1.6, ONDA_ALTO=8, ZZ_ANCHO=8, PROG=1.35;   // desde los 4 s, cada 4 s: ola, onda horizontal, ola… hasta que se echa la leche
 const PX=0.00828, ANCHO=D.ancho*PX, ALTO=D.alto*PX, PY=2.98-ALTO/2;   // 1 px del original = 0,00828 unidades
 const VASO=D.vaso;                     // [u, v] de la boca del vaso vacío en el lienzo
 const LECHE=D.leche;                   // [u0,u1,vFondo,vBoca] del interior del vaso
@@ -220,7 +220,7 @@ function bucle(ahora){
     // a los 4 s una ola y a los 8 s una onda horizontal (la primera siempre quieta); si ya se ha echado la leche, no empiezan
     if(k>0){const tt=t-tBase; const prev=tVertido===null?Infinity:tVertido-tBase;
       const n=Math.floor((tt-T_OLA)/T_CADA), ini=T_OLA+n*T_CADA, sp=(tt-ini-k*ONDA_RETRASO)/ONDA_DUR;
-      const va=(n>=0&&ini<prev&&sp>0&&sp<1?Math.sin(Math.PI*sp):0)*k/(NCAP-1);   // progresión: la segunda apenas se mueve, la última llega al máximo   // alternan: ola (pares) y onda horizontal (impares)
+      const va=(n>=0&&ini<prev&&sp>0&&sp<1?Math.sin(Math.PI*sp):0)*(Math.pow(PROG,k)-1)/(Math.pow(PROG,NCAP-1)-1);   // progresión que se acelera: cada una se aleja bastante más que la anterior   // alternan: ola (pares) y onda horizontal (impares)
       m.position.y=PY+(n%2===0?ONDA_ALTO*va:0);
       m.position.x=(n%2===1?ZZ_ANCHO*va:0);}
     u.lleno.value=k===0?(vertidoDesde===null?0:Math.min(1,Math.max(0,(t-vertidoDesde)/1.3))):(inicio===null?0:Math.min(1,Math.max(0,(t-(inicio+k*RET-.7))/.5)));
